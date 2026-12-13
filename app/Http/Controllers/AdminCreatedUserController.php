@@ -47,19 +47,20 @@ class AdminCreatedUserController extends Controller
      */
     public function store(Request $request)
     {
-        //
-        $request->validate([
+        $this->authorize('assignRole', User::class);
+        $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
+            'role' => ['required', 'string', Rule::in(['admin', 'user'])],
             'password' => ['required', 'confirmed', Rules\Password::Default()]
         ]);
 
         User::create([
-            'name' => $request->name,
-            'email' => $request->email,
-            'role' => $request->role,
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'role' => $validated['role'],
             'created_by' => auth()->id(),
-            'password' => Hash::make($request->password)
+            'password' => Hash::make($validated['password'])
         ]);
 
         return redirect()->route('adminspace.create');
@@ -87,17 +88,18 @@ class AdminCreatedUserController extends Controller
      */
     public function update(Request $request, User $user)
     {
-        //
-        $request->validate([
+        $this->authorize('assignRole', User::class);
+        $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique('users')->ignore($user->id)],
+            'role' => ['required', 'string', Rule::in(['admin', 'user'])],
             'password' => ['nullable', 'confirmed', Rules\Password::Default()]
         ]);
         $user->update([
-            'name' => $request->name,
-            'email' => $request->email,
-            'role' => $request->role,
-            'password' => $request->password ? Hash::make($request->password) : $user->password
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'role' => $validated['role'],
+            'password' => !empty($validated['password']) ? Hash::make($validated['password']) : $user->password
         ]);
         return redirect()->route('adminspace.index');
     }

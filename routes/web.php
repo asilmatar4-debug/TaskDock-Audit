@@ -23,10 +23,6 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-Route::get('/dashboard', function () {
-    return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
-
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
@@ -35,15 +31,19 @@ Route::middleware('auth')->group(function () {
 
 require __DIR__.'/auth.php';
 
-Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+Route::get('/dashboard', [DashboardController::class, 'index'])
+    ->middleware(['auth', 'verified'])
+    ->name('dashboard');
 
 Route::get('/projects', [ProjectController::class, 'index'])->middleware('auth')->name('projects.index');
 Route::get('/projects/create', [ProjectController::class, 'create'])->middleware(['auth', 'admin'])->name('projects.create');
 Route::post('/projects', [ProjectController::class, 'store'])->middleware(['auth', 'admin'])->name('projects.store');
 Route::delete('projects/{project}', [ProjectController::class, 'destroy'])->middleware(['auth', 'admin'])->name('projects.destroy');
 Route::get('/projects/{project}/edit', [ProjectController::class, 'edit'])
+    ->middleware(['auth', 'admin'])
     ->name('projects.edit');
 Route::put('/projects/{project}', [ProjectController::class, 'update'])
+    ->middleware(['auth', 'admin'])
     ->name('projects.update');
 
 Route::get('/adminspace', [AdminCreatedUserController::class, 'index'])->middleware(['auth', 'admin'])->name('adminspace.index');

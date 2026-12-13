@@ -12,7 +12,7 @@ class Project extends Model
     protected $fillable = ['user_id', 'title', 'description', 'status'];
 
     public function owner(){
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(User::class, 'user_id');
     }
 
     public function members(){

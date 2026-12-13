@@ -6,6 +6,7 @@ use App\Models\Task;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class TaskController extends Controller
 {
@@ -45,6 +46,18 @@ class TaskController extends Controller
         return view('tasks.create', compact('users', 'projects', 'admin_id'));
     }
 
+    private function assignmentRules(User $admin): array
+    {
+        return [
+            'project_id' => ['required', 'integer', Rule::exists('projects', 'id')->where('user_id', $admin->id)],
+            'assigned_to' => [
+                'nullable', 'integer',
+                Rule::exists('users', 'id')->where(fn ($query) => $query
+                    ->where('created_by', $admin->id)->orWhere('id', $admin->id)),
+            ],
+        ];
+    }
+
     /**
      * Store a newly created resource in storage.
      */
@@ -52,8 +65,7 @@ class TaskController extends Controller
     {
         //
         $request->validate([
-            'project_id' => 'required|exists:projects,id',
-            'assigned_to' => 'nullable|exists:users,id',
+            ...$this->assignmentRules($request->user()),
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
             'priority' => 'required|in:low,medium,high',
@@ -87,7 +99,7 @@ class TaskController extends Controller
      */
     public function edit(Task $task)
     {
-        //
+        $this->authorize('update', $task);
         $admin_id = auth()->user()->id;
         $users = auth()->user()->createdUsers;
         $projects = auth()->user()->projects;
@@ -99,10 +111,9 @@ class TaskController extends Controller
      */
     public function update(Request $request, Task $task)
     {
-        //
+        $this->authorize('update', $task);
         $request->validate([
-            'project_id' => 'required|exists:projects,id',
-            'assigned_to' => 'nullable|exists:users,id',
+            ...$this->assignmentRules($request->user()),
             'title' => 'required|string|max:255',
             'description' => 'nullable|string',
             'priority' => 'required|in:low,medium,high',
@@ -126,7 +137,7 @@ class TaskController extends Controller
      */
     public function destroy(Task $task)
     {
-        //
+        $this->authorize('delete', $task);
         $task->delete();
         return redirect()->route('tasks.index');
     }

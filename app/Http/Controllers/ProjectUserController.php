@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Project;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class ProjectUserController extends Controller
 {
@@ -20,7 +21,7 @@ class ProjectUserController extends Controller
      */
     public function create(Project $project)
     {
-        //
+        $this->authorize('manageMembers', $project);
         $users = auth()->user()->createdUsers;
         return view('projectUser.create', compact('project', 'users'));
     }
@@ -30,10 +31,10 @@ class ProjectUserController extends Controller
      */
     public function store(Request $request, Project $project)
     {
-        //
+        $this->authorize('manageMembers', $project);
         $request->validate([
             'users' => 'required|array',
-            'users.*' => 'exists:users,id',
+            'users.*' => ['integer', Rule::exists('users', 'id')->where('created_by', $request->user()->id)],
         ]);
 
         $project->members()->attach($request->users);
@@ -66,6 +67,7 @@ class ProjectUserController extends Controller
     }
 
     public function unassignUsers(Project $project){
+        $this->authorize('manageMembers', $project);
         $assignedusers = $project->members;
         return view('projectUser.unassignUsers', compact('project', 'assignedusers'));
     }
@@ -74,10 +76,10 @@ class ProjectUserController extends Controller
      */
     public function destroy(Request $request, Project $project)
     {
-        //
+        $this->authorize('manageMembers', $project);
         $request->validate([
             'users' => 'required|array',
-            'users.*' => 'exists:users,id',
+            'users.*' => ['integer', Rule::exists('project_user', 'user_id')->where('project_id', $project->id)],
         ]);
         $project->members()->detach($request->users);
         return redirect()->route('projects.index');
